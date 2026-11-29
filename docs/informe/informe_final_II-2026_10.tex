@@ -1,0 +1,291 @@
+% Informe final IE-0624, II-2026, Grupo 10
+% Plantilla: IEEE Conference (IEEEtran). Compilar en Overleaf con pdfLaTeX.
+% Las figuras van en la carpeta figuras/ (ver figuras/LEEME.md).
+% Todo lo marcado con \pend{...} sale en ROJO y debe reemplazarse con datos
+% medidos antes de entregar. Buscar "\pend" para encontrarlos.
+
+\documentclass[conference]{IEEEtran}
+\IEEEoverridecommandlockouts
+
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage[spanish,es-tabla,es-nodecimaldot,es-noshorthands]{babel}
+\usepackage{cite}
+\usepackage{amsmath,amssymb}
+\usepackage{graphicx}
+\usepackage{xcolor}
+\usepackage{booktabs}
+\usepackage{listings}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,positioning,shapes.geometric}
+\usepackage[hidelinks]{hyperref}
+
+% Marcador de datos pendientes
+\newcommand{\pend}[1]{\textcolor{red}{\textbf{[#1]}}}
+
+% Figura que compila aunque la imagen aun no exista
+\newcommand{\figura}[3]{%
+  \begin{figure}[!t]\centering
+  \IfFileExists{figuras/#1}{\includegraphics[width=\columnwidth]{figuras/#1}}%
+  {\fbox{\parbox[c][3.5cm][c]{0.9\columnwidth}{\centering\pend{Falta figuras/#1}}}}
+  \caption{#2}\label{#3}
+  \end{figure}}
+
+\lstset{basicstyle=\ttfamily\footnotesize, breaklines=true, frame=single,
+        columns=fullflexible, keepspaces=true}
+
+\begin{document}
+
+\title{Control de DOOM con joystick analógico físico en la STM32F429I-Discovery mediante ADC, filtro de promedio móvil y control proporcional}
+
+\author{
+\IEEEauthorblockN{Gabriel Esquivel Núñez}
+\IEEEauthorblockA{\textit{Escuela de Ingeniería Eléctrica}\\
+\textit{Universidad de Costa Rica}\\
+Carné: C22799}
+\and
+\IEEEauthorblockN{Sheyla Miller Segura}
+\IEEEauthorblockA{\textit{Escuela de Ingeniería Eléctrica}\\
+\textit{Universidad de Costa Rica}\\
+Carné: C34919}
+}
+
+\maketitle
+
+\begin{abstract}
+Se presenta el diseño e implementación de un control por joystick analógico físico (módulo KY-023) para un port de DOOM que corre sobre la tarjeta STM32F429I-Discovery, originalmente controlado solo por pantalla táctil. Los dos ejes del joystick se muestrean con el ADC1 del microcontrolador, programado directamente por registros, y la lectura se estabiliza con un filtro de promedio móvil implementado con buffer circular y una zona muerta regulable. El botón se lee por GPIO con antirrebote por tiempo. Dentro del juego, la inclinación se traduce en movimiento proporcional, y en los menús, en eventos de teclado. Se incorporó además un modo de medición que reporta los cuadros por segundo, la latencia del botón (capturada con interrupción externa y el contador de ciclos DWT) y el retraso que introduce el filtro. El sistema alcanza unos 21 cuadros por segundo \pend{confirmar con modo de medición}, con una latencia promedio del botón de \pend{X} ms y sin movimientos involuntarios en reposo, lo que permite jugar de forma fluida.
+\end{abstract}
+
+\begin{IEEEkeywords}
+STM32, ADC, joystick, filtro de promedio móvil, buffer circular, zona muerta, antirrebote, DOOM, sistemas embebidos
+\end{IEEEkeywords}
+
+%======================================================================
+\section{Introducción}
+%======================================================================
+DOOM (id Software, 1993) es un referente clásico para probar el desempeño de sistemas embebidos, por sus exigencias de memoria, cómputo y video. El proyecto de código abierto \emph{doomgeneric} \cite{doomgeneric} reduce el motor a unas pocas funciones dependientes de la plataforma, y sobre él se construyó un port para la tarjeta STM32F429I-DISC1 \cite{bane9}. Ese port usa la SDRAM externa, el controlador LTDC para el LCD de 320$\times$240 y una memoria USB FAT32 para cargar el archivo de datos (WAD).
+
+El port original se controla solo con zonas de la pantalla táctil resistiva y con el botón azul de la tarjeta. La pantalla, además de ser la que muestra el juego, solo ofrece controles todo o nada y el dedo tapa la imagen, lo que dificulta jugar. La motivación de este proyecto es dotar al sistema de un control físico analógico, como el de una consola, aplicando las técnicas del curso: configuración de GPIO, conversión analógica-digital, interrupciones, temporización y procesamiento de señales en un microcontrolador.
+
+\subsection{Objetivos}
+\textbf{Objetivo general:} implementar un sistema de control basado en un módulo de joystick para la STM32F429I-Discovery que permita jugar DOOM en tiempo real con respuesta fluida.
+
+\textbf{Objetivos específicos:}
+\begin{enumerate}
+\item Compilar, cargar y verificar el DOOM base con el WAD shareware.
+\item Diseñar la conexión eléctrica de un módulo joystick (dos ejes analógicos y botón), alimentado a 3,3~V, a pines libres y sin conflicto con los periféricos del port.
+\item Desarrollar un controlador que muestree los ejes con el ADC, estabilice el movimiento involuntario con zona muerta regulable y filtro de promedio móvil con buffer circular, y lea el botón por GPIO con antirrebote.
+\item Mapear direcciones y botones a las acciones del motor: avanzar, retroceder, girar, cambiar de arma, disparar y navegar el menú.
+\item Medir los cuadros por segundo y la latencia de entrada para validar que el sistema es jugable.
+\end{enumerate}
+
+%======================================================================
+\section{Desarrollo}
+%======================================================================
+
+\subsection{Plataforma y punto de partida}
+La tarjeta STM32F429I-DISC1 integra un STM32F429ZIT6 (Cortex-M4F a 168~MHz, 2~MB de flash, 256~KB de RAM), 8~MB de SDRAM, un LCD TFT con panel táctil y un depurador ST-LINK/V2-B \cite{um1670, ds_f429}. El port base \cite{bane9} usa la capa HAL de ST generada con STM32CubeMX. Se compiló con \texttt{arm-none-eabi-gcc}, se grabó con OpenOCD y se verificó con el WAD shareware (objetivo~1). La Fig.~\ref{fig:doom} muestra el juego corriendo en la tarjeta.
+
+\figura{doom_tarjeta.jpg}{DOOM corriendo en la STM32F429I-DISC1 con el joystick conectado.}{fig:doom}
+
+\subsection{Diseño eléctrico}
+El módulo KY-023 contiene dos potenciómetros de unos 10~k$\Omega$ dispuestos como divisores de tensión, uno por eje, y un pulsador que cierra a tierra. Se alimentó a 3,3~V porque las entradas analógicas del STM32F429 no toleran 5~V \cite{ds_f429}. Así, cada eje entrega de 0 a 3,3~V, que coincide con el rango del ADC.
+
+Para elegir los pines se revisó la configuración del proyecto (\texttt{.ioc}): el port ocupa LTDC, FMC, SPI5, I2C3, USART1 y USB OTG HS. Solo quedan libres tres pines con canal de ADC: PA5, PC3 y PF6. Como cada joystick requiere dos canales, se usa un solo joystick. La Tabla~\ref{tab:pines} y la Fig.~\ref{fig:conexion} resumen la conexión (objetivo~2).
+
+\begin{table}[!t]
+\caption{Conexión del joystick KY-023}\label{tab:pines}
+\centering
+\begin{tabular}{@{}llll@{}}
+\toprule
+Módulo & Pin & Periférico & Configuración \\
+\midrule
++5V & 3V & --- & Alimentación a 3,3 V \\
+GND & GND & --- & Referencia \\
+VRx & PA5 & ADC1\_IN5 & Analógico \\
+VRy & PC3 & ADC1\_IN13 & Analógico \\
+SW & PC8 & GPIO/EXTI8 & Pull-up, activo en bajo \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[!t]
+\centering
+\begin{tikzpicture}[font=\footnotesize, >=Stealth]
+  \node[draw, fill=blue!15, minimum width=2.2cm, minimum height=3.2cm, align=center] (joy) at (0,0) {Joystick\\KY-023};
+  \node[draw, fill=gray!15, minimum width=2.6cm, minimum height=3.2cm, align=center] (mcu) at (5.2,0) {STM32F429I\\DISC1};
+  \foreach \py/\pa/\pb/\pc in {1.2/GND/GND/black, 0.6/+5V/3V/red, 0/VRx/PA5 (ADC1\_IN5)/teal, -0.6/VRy/PC3 (ADC1\_IN13)/orange, -1.2/SW/PC8 (pull-up)/violet}{
+    \draw[\pc, thick] (1.1,\py) -- (3.9,\py);
+    \node[anchor=east] at (1.05,\py) {\pa};
+    \node[anchor=west, font=\scriptsize] at (3.95,\py) {\pb};
+  }
+\end{tikzpicture}
+\caption{Diagrama de conexión. El módulo se alimenta a 3,3 V.}\label{fig:conexion}
+\end{figure}
+
+\subsection{Adquisición con el ADC}
+El driver de ADC de HAL no está incluido en el proyecto base, así que el ADC1 se programó directamente sobre sus registros \cite{rm0090}. Como referencia de la secuencia de configuración se usaron los ejemplos de ADC de \emph{libopencm3} vistos en el curso \cite{libopencm3}:
+\begin{itemize}
+\item Reloj del ADC: $f_{ADC} = f_{PCLK2}/4 = 84/4 = 21$~MHz, por debajo del máximo de 36~MHz.
+\item Resolución de 12 bits y tiempo de muestreo de 84 ciclos, por la impedancia del potenciómetro. Cada conversión dura $(84+12)/21\text{ MHz} \approx 4{,}6~\mu$s.
+\item Conversión simple disparada por software (\texttt{SWSTART}), seleccionando el canal en \texttt{SQR3} y esperando la bandera \texttt{EOC}.
+\end{itemize}
+Ambos ejes se leen una vez por cuadro del juego, desde el bucle principal del motor. Leerlos cuesta menos de 10~$\mu$s, despreciable frente a la duración de un cuadro.
+
+Al arrancar se calibra el centro de cada eje promediando 32 muestras con el joystick en reposo. Si el centro queda fuera del intervalo 1500--2600 cuentas (por ejemplo, porque un cable está desconectado y la entrada queda flotante), los ejes se desactivan para que el jugador no se mueva solo, y se avisa por el puerto serial.
+
+\subsection{Filtro de promedio móvil con buffer circular y zona muerta}
+El ruido del potenciómetro y del ADC hace que la lectura en reposo varíe alrededor del centro. Por recomendación del profesor, se usó un filtro de promedio móvil \cite{smith_dsp}:
+\begin{equation}
+\bar{x}[n] = \frac{1}{N}\sum_{k=0}^{N-1} x[n-k], \qquad N = 8,
+\end{equation}
+implementado con un buffer circular de $N$ muestras y una suma acumulada. En cada muestra nueva se resta la que sale del buffer y se suma la que entra, de modo que el costo es $O(1)$ sin importar $N$:
+\begin{lstlisting}[language=C]
+f->sum -= f->buf[f->idx];
+f->buf[f->idx] = sample;
+f->sum += sample;
+f->idx = (f->idx + 1) % N;
+\end{lstlisting}
+Al desplazamiento filtrado respecto al centro, $d = \bar{x} - c$, se le aplica una zona muerta $D$ (500 cuentas por defecto): si $|d| \le D$ el eje se considera en reposo. El filtro atenúa un pico aislado de amplitud $A$ a $A/N$, y la zona muerta absorbe el ruido residual (objetivo~3).
+
+\subsection{Botón con antirrebote}
+PC8 se configura como entrada con pull-up interno. El antirrebote es por tiempo: un nuevo nivel solo se acepta si se mantiene estable durante 20~ms \cite{ganssle}, medidos con \texttt{HAL\_GetTick()} y no con cuadros, para que no dependa de la velocidad del juego.
+
+\subsection{Integración con el motor}
+La Fig.~\ref{fig:flujo} muestra el flujo de la entrada. En cada cuadro, \texttt{virtual\_joystick\_loop()} lee la pantalla táctil, el botón azul y el joystick. Los eventos discretos (botones y flechas de menú) se encolan y el motor los consume con \texttt{DG\_GetKey()}. Los eventos nuevos (\texttt{VJ\_JOY\_*}) se ubicaron después del rango de la pantalla táctil, porque la lógica original libera todo ese rango cuando no hay toque.
+
+Dentro del juego el control es \textbf{proporcional}. En \texttt{G\_BuildTiccmd()}, la función del motor que arma el comando de movimiento de cada \emph{tic} (35 por segundo), se suma un giro y un avance proporcionales al desplazamiento:
+\begin{equation}
+v = v_{\max}\,\frac{|d| - D}{d_{\max} - D}, \qquad |d| > D,
+\end{equation}
+saturado en $v_{\max}$, con $d_{\max} = 1800$ cuentas, $v_{\max} = 400$ unidades de ángulo por tic para el giro (el teclado usa 640) y $v_{\max} = 20$ para el avance (el teclado usa 25). En los menús los ejes generan flechas. El mapeo final (objetivo~4) se resume en la Tabla~\ref{tab:controles}.
+
+\begin{figure}[!t]
+\centering
+\begin{tikzpicture}[font=\scriptsize, node distance=0.35cm, >=Stealth,
+  b/.style={draw, rounded corners, fill=gray!10, align=center, minimum width=2.1cm, minimum height=0.6cm}]
+  \node[b] (adc) {ADC1\\PA5, PC3};
+  \node[b, right=of adc] (fil) {Promedio móvil\\$N=8$};
+  \node[b, right=of fil] (dz) {Zona muerta\\$D=500$};
+  \node[b, below=0.6cm of dz] (prop) {Control\\proporcional};
+  \node[b, below=0.6cm of fil] (menu) {Flechas\\(menús)};
+  \node[b, below=0.6cm of adc] (sw) {PC8 +\\antirrebote};
+  \node[b, below=0.6cm of menu, minimum width=6.6cm] (doom) {Motor DOOM: \texttt{G\_BuildTiccmd()} / \texttt{DG\_GetKey()}};
+  \draw[->] (adc) -- (fil); \draw[->] (fil) -- (dz);
+  \draw[->] (dz) -- (prop); \draw[->] (dz.south west) -- (menu.north east);
+  \draw[->] (prop) -- (prop|-doom.north); \draw[->] (menu) -- (doom);
+  \draw[->] (sw) -- (sw|-doom.north);
+\end{tikzpicture}
+\caption{Flujo de la entrada del joystick hacia el motor.}\label{fig:flujo}
+\end{figure}
+
+\begin{table}[!t]
+\caption{Mapeo de controles}\label{tab:controles}
+\centering
+\begin{tabular}{@{}lll@{}}
+\toprule
+Control & En el juego & En menús \\
+\midrule
+Joystick eje Y & Avanzar/retroceder (prop.) & Arriba/abajo \\
+Joystick eje X & Girar (proporcional) & Izq./der. \\
+Botón del joystick & Siguiente arma & Enter \\
+Botón azul (B1) & Disparar & Enter \\
+Pantalla táctil & Usar, Escape, mapa, etc. & --- \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Instrumentación para la medición}
+Para el objetivo~5 se agregó un modo de medición, que se activa al compilar con \texttt{HWJ\_MEASURE=1}:
+\begin{itemize}
+\item \textbf{FPS:} se cuentan los cuadros cada segundo.
+\item \textbf{Latencia del botón:} PC8 genera una interrupción EXTI en el flanco de bajada, cuya rutina guarda el valor del contador de ciclos DWT del Cortex-M4 \cite{armv7m}, con resolución de $1/168$~MHz $\approx 6$~ns. Cuando \texttt{DG\_GetKey()} entrega el evento al motor se calcula la diferencia. La medición incluye el antirrebote y la espera al siguiente cuadro.
+\item \textbf{Retraso del filtro:} se mide el tiempo entre el cuadro en que la muestra \emph{cruda} sale de la zona muerta y el cuadro en que la salida \emph{filtrada} lo hace.
+\end{itemize}
+Los resultados se imprimen por el puerto serial del ST-LINK (USART1, 115200~baudios).
+
+%======================================================================
+\section{Resultados experimentales}
+%======================================================================
+Los experimentos siguen el protocolo de \texttt{docs/demostracion/protocolo\_demostracion.md}, incluido en el código entregado.
+
+\subsection{Validación del filtro fuera de la tarjeta}
+La lógica del filtro (\texttt{hwj\_filter.c}) es independiente del hardware y se probó en una computadora, compilada con \emph{AddressSanitizer} y \emph{UndefinedBehaviorSanitizer}:
+\begin{itemize}
+\item El promedio del buffer circular coincidió con el cálculo directo en 5000 muestras.
+\item Con ruido uniforme de $\pm 40$ cuentas alrededor del centro no se produjo ninguna dirección falsa.
+\item Un pico aislado de +1500 cuentas quedó en +187 a la salida del filtro, por debajo de la zona muerta.
+\item Un empuje al tope se detectó en 2 muestras, lo que coincide con $\lceil D\,N/2047 \rceil = \lceil 500\cdot 8/2047\rceil = 2$.
+\end{itemize}
+
+\subsection{Calibración y estabilidad en reposo}
+\figura{serial_reposo.png}{Salida serial en reposo: valores crudos, filtrados, desplazamiento y dirección.}{fig:serial}
+
+En \pend{N} arranques, el centro calibrado fue X = \pend{X} y Y = \pend{Y} cuentas. Con el joystick en reposo durante 60~s, el desplazamiento filtrado se mantuvo entre \pend{min} y \pend{max} cuentas, siempre dentro de la zona muerta, y no hubo movimientos involuntarios (Fig.~\ref{fig:serial}). Al desconectar VRx, el firmware detectó la calibración fuera de rango y desactivó los ejes.
+
+\subsection{Cuadros por segundo}
+Con la salida de depuración activa, la tasa observada fue de unos 21~FPS (Fig.~\ref{fig:serial}). En modo de medición se obtuvo la Tabla~\ref{tab:fps}.
+
+\begin{table}[!t]
+\caption{Cuadros por segundo}\label{tab:fps}
+\centering
+\begin{tabular}{@{}lccc@{}}
+\toprule
+Escena & Mín. & Máx. & Prom. \\
+\midrule
+Menú / demo & \pend{} & \pend{} & \pend{} \\
+E1M1 jugando & \pend{} & \pend{} & \pend{} \\
+Depuración activa & --- & --- & $\approx 21$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Latencia de entrada}
+\figura{serial_medicion.png}{Salida del modo de medición: FPS, latencia del botón y retraso del filtro.}{fig:medicion}
+
+En \pend{30} pulsaciones, la latencia del botón, desde el flanco físico hasta que el motor recibe el evento, fue de \pend{min}--\pend{max}~ms, con un promedio de \pend{prom}~ms (Fig.~\ref{fig:medicion}). Esta cifra incluye los 20~ms de antirrebote. Hasta la pantalla se suma como máximo un cuadro de dibujo ($1/\text{FPS} \approx 48$~ms a 21~FPS).
+
+La Tabla~\ref{tab:filtro} compara el retraso que agrega el filtro contra la versión sin filtro ($N=1$).
+
+\begin{table}[!t]
+\caption{Efecto del filtro de promedio móvil}\label{tab:filtro}
+\centering
+\begin{tabular}{@{}lccc@{}}
+\toprule
+Filtro & Retraso (ms) & Cuadros & Dir. falsas en reposo \\
+\midrule
+$N=8$ & \pend{} & \pend{} & \pend{} \\
+$N=1$ & \pend{} & \pend{} & \pend{} \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Mapeo de controles}
+Se comprobaron todas las acciones de la Tabla~\ref{tab:controles}, incluido el control proporcional: con poca inclinación el giro es visiblemente más lento que al tope. \pend{Confirmar e incluir foto o captura del juego.}
+
+%======================================================================
+\section{Conclusiones}
+%======================================================================
+\begin{itemize}
+\item Se integró un joystick analógico físico al port de DOOM para la STM32F429I-Discovery usando los únicos tres pines con ADC que el port deja libres, sin modificar los periféricos existentes.
+\item Programar el ADC directamente por registros evitó regenerar el proyecto con CubeMX. Cada conversión dura unos 4,6~$\mu$s, una carga despreciable por cuadro.
+\item El filtro de promedio móvil con buffer circular, de costo $O(1)$, junto con la zona muerta, eliminó los movimientos involuntarios en reposo. Su costo es un retraso de unos 2 cuadros en un empuje fuerte, que depende de la tasa de cuadros. Con unos 21~FPS esto equivale a \pend{X}~ms, aceptable para jugar.
+\item El control proporcional da un manejo más fino que el control todo o nada de la pantalla táctil, y la sensibilidad se ajusta con parámetros de compilación.
+\item La instrumentación con EXTI y el contador DWT permitió medir la latencia con resolución de nanosegundos sin equipo externo. La latencia medida, \pend{X}~ms en promedio, confirma que el sistema es jugable.
+\item Como trabajo futuro, se podría muestrear el ADC con DMA y un temporizador a frecuencia fija, para que el retraso del filtro no dependa de los FPS, y agregar un segundo joystick usando un multiplexor analógico o ADC3.
+\end{itemize}
+
+%======================================================================
+\begin{thebibliography}{00}
+\bibitem{bane9} Branislav (bane9), ``STM32DISCOVERY\_DOOM: a doomgeneric port for the STM32F429I-DISC1,'' GitHub. [En línea]. Disponible: \url{https://github.com/bane9/STM32DISCOVERY_DOOM}
+\bibitem{doomgeneric} ozkl, ``doomgeneric: Easily portable doom,'' GitHub. [En línea]. Disponible: \url{https://github.com/ozkl/doomgeneric}
+\bibitem{um1670} STMicroelectronics, ``UM1670: Discovery kit with STM32F429ZI MCU,'' Manual de usuario. [En línea]. Disponible: \url{https://www.st.com/resource/en/user_manual/um1670-discovery-kit-with-stm32f429zi-mcu-stmicroelectronics.pdf}
+\bibitem{ds_f429} STMicroelectronics, ``STM32F427xx STM32F429xx: Arm Cortex-M4 32b MCU+FPU,'' Hoja de datos DS9405. [En línea]. Disponible: \url{https://www.st.com/resource/en/datasheet/stm32f429zi.pdf}
+\bibitem{rm0090} STMicroelectronics, ``RM0090: STM32F405/415, STM32F407/417, STM32F427/437 and STM32F429/439 advanced Arm-based 32-bit MCUs,'' Manual de referencia. [En línea]. Disponible: \url{https://www.st.com/resource/en/reference_manual/rm0090-stm32f405415-stm32f407417-stm32f427437-and-stm32f429439-advanced-armbased-32bit-mcus-stmicroelectronics.pdf}
+\bibitem{armv7m} Arm Ltd., ``ARMv7-M Architecture Reference Manual,'' DDI 0403. [En línea]. Disponible: \url{https://developer.arm.com/documentation/ddi0403/latest}
+\bibitem{smith_dsp} S. W. Smith, \emph{The Scientist and Engineer's Guide to Digital Signal Processing}. San Diego, CA, EE.~UU.: California Technical Publishing, 1997, cap. 15, ``Moving Average Filters.''
+\bibitem{ganssle} J. G. Ganssle, ``A Guide to Debouncing,'' The Ganssle Group, 2008. [En línea]. Disponible: \url{https://www.ganssle.com/debouncing.htm}
+\bibitem{libopencm3} libopencm3 project, ``libopencm3: Open source ARM Cortex-M microcontroller library.'' [En línea]. Disponible: \url{https://libopencm3.org}
+\end{thebibliography}
+
+\end{document}

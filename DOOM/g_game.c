@@ -409,6 +409,21 @@ void G_BuildTiccmd (ticcmd_t* cmd, int maketic)
     if (joyymove > 0) 
         forward -= forwardmove[speed]; 
 
+    // Joystick fisico (KY-023): movimiento proporcional a la inclinacion.
+    // Ver hwj_get_analog() en VirtualJoystick/hw_joystick.c.
+    {
+        extern boolean menuactive;
+        extern void hwj_get_analog(int* turn, int* fwd);
+        int hwj_turn, hwj_fwd;
+
+        if (!menuactive)
+        {
+            hwj_get_analog(&hwj_turn, &hwj_fwd);
+            cmd->angleturn -= hwj_turn;   // derecha = angulo decreciente
+            forward += hwj_fwd;
+        }
+    }
+
     if (gamekeydown[key_strafeleft]
      || joybuttons[joybstrafeleft]
      || mousebuttons[mousebstrafeleft]

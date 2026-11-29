@@ -1,0 +1,229 @@
+% Presentacion final IE-0624, II-2026, Grupo 10. Duracion: 5 minutos.
+% Compilar en Overleaf con pdfLaTeX. Subir tambien la carpeta figuras/
+% (las mismas del informe). \pend{...} sale en ROJO: datos por medir.
+% Reparto sugerido: Gabriel diapositivas 1-5, Sheyla 6-10 (~2,5 min c/u).
+
+\documentclass[aspectratio=169,10pt]{beamer}
+\usetheme{Madrid}
+\usecolortheme{default}
+\definecolor{ucrazul}{RGB}{0,119,190}
+\setbeamercolor{structure}{fg=ucrazul}
+\setbeamertemplate{navigation symbols}{}
+
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage[spanish,es-tabla,es-nodecimaldot,es-noshorthands]{babel}
+\usepackage{booktabs}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,positioning}
+
+\newcommand{\pend}[1]{\textcolor{red}{\textbf{[#1]}}}
+\newcommand{\quien}[1]{\hfill{\scriptsize\textcolor{gray}{Presenta: #1}}}
+\newcommand{\imagen}[2]{%
+  \IfFileExists{figuras/#1}{\includegraphics[width=#2]{figuras/#1}}%
+  {\fbox{\parbox[c][3cm][c]{#2}{\centering\pend{Falta figuras/#1}}}}}
+\newcommand{\cita}[1]{{\scriptsize\textcolor{gray}{[#1]}}}
+
+\title[DOOM con joystick físico]{DOOM con joystick analógico físico\\en la STM32F429I-Discovery}
+\subtitle{IE-0624 Laboratorio de Microcontroladores · Proyecto final}
+\author[Esquivel, Miller]{Gabriel Esquivel Núñez (C22799) \and Sheyla Miller Segura (C34919)}
+\institute[UCR]{Escuela de Ingeniería Eléctrica, Universidad de Costa Rica\\Grupo 10}
+\date{\today}
+
+\begin{document}
+
+%----------------------------------------------------------------------
+\begin{frame}
+\titlepage
+\end{frame}
+
+%----------------------------------------------------------------------
+\begin{frame}{Resumen \quien{Gabriel}}
+\begin{itemize}
+\item Port de DOOM existente para la STM32F429I-DISC1, controlado \textbf{solo con pantalla táctil}.
+\item Agregamos un \textbf{joystick analógico KY-023}:
+  \begin{itemize}
+  \item ADC1 por registros, \textbf{filtro de promedio móvil con buffer circular} y \textbf{zona muerta}.
+  \item Botón con antirrebote; \textbf{control proporcional} dentro del juego.
+  \end{itemize}
+\item Validación con un \textbf{modo de medición}: FPS, latencia del botón y retraso del filtro.
+\item Resultado: $\approx$21 FPS, latencia del botón de \pend{X} ms y cero movimientos involuntarios en reposo.
+\end{itemize}
+\end{frame}
+
+%----------------------------------------------------------------------
+\begin{frame}{Introducción: motivación y objetivos \quien{Gabriel}}
+\begin{columns}[T]
+\column{0.48\textwidth}
+\textbf{Problema}
+\begin{itemize}
+\item La pantalla táctil muestra el juego \emph{y} lo controla: el dedo tapa la imagen.
+\item Controles todo o nada, sin control fino del giro.
+\end{itemize}
+\textbf{Objetivo general}\\
+Control por joystick físico que permita jugar DOOM en tiempo real con respuesta fluida.
+\column{0.5\textwidth}
+\textbf{Objetivos específicos}
+\begin{enumerate}\small
+\item Compilar y verificar el DOOM base.
+\item Conexión eléctrica a 3,3 V en pines libres.
+\item ADC + zona muerta + filtro con buffer circular + antirrebote.
+\item Mapear controles al motor.
+\item Medir FPS y latencia.
+\end{enumerate}
+\end{columns}
+\vfill\cita{Port base: bane9/STM32DISCOVERY\_DOOM, sobre doomgeneric (ozkl)}
+\end{frame}
+
+%----------------------------------------------------------------------
+\begin{frame}{Desarrollo: hardware \quien{Gabriel}}
+\begin{columns}[c]
+\column{0.5\textwidth}
+\small
+\begin{tabular}{@{}lll@{}}
+\toprule
+KY-023 & Pin & Uso \\
+\midrule
++5V & \textbf{3V} & alimentación \\
+VRx & PA5 & ADC1\_IN5 \\
+VRy & PC3 & ADC1\_IN13 \\
+SW & PC8 & pull-up / EXTI8 \\
+\bottomrule
+\end{tabular}
+\begin{itemize}\small
+\item El port ocupa LTDC, FMC, SPI5, I2C3, USART1 y USB: solo quedan \textbf{3 pines con ADC libres}, así que se usa \textbf{1 joystick}.
+\item A 3,3 V: las entradas analógicas no toleran 5 V.
+\end{itemize}
+\cita{UM1670, hoja de datos DS9405: pines libres y tolerancia de tensión}
+\column{0.45\textwidth}\centering
+\imagen{cableado.jpg}{0.95\linewidth}
+\end{columns}
+\end{frame}
+
+%----------------------------------------------------------------------
+\begin{frame}{Desarrollo: adquisición y filtrado \quien{Gabriel}}
+\begin{columns}[T]
+\column{0.5\textwidth}
+\textbf{ADC1 por registros}
+\begin{itemize}\small
+\item $f_{ADC} = 84/4 = 21$ MHz, 12 bits, 84 ciclos de muestreo.
+\item $\approx 4{,}6\,\mu$s por conversión; ambos ejes en cada cuadro.
+\item Calibración del centro al arrancar (32 muestras).
+\end{itemize}
+\cita{RM0090: registros del ADC; ejemplos de libopencm3 del curso}
+\column{0.48\textwidth}
+\textbf{Promedio móvil, $N=8$, en $O(1)$}
+\[\bar{x}[n] = \tfrac{1}{N}\textstyle\sum_{k=0}^{N-1} x[n-k]\]
+\vspace{-1em}
+\begin{itemize}\small
+\item Buffer circular: resta la muestra que sale y suma la que entra.
+\item \textbf{Zona muerta} $D = 500$ alrededor del centro.
+\item Un pico de +1500 queda en +187 a la salida: no mueve al jugador.
+\end{itemize}
+\cita{Smith, DSP Guide, cap. 15}
+\end{columns}
+\end{frame}
+
+%----------------------------------------------------------------------
+\begin{frame}{Desarrollo: integración con el motor \quien{Sheyla}}
+\begin{center}
+\begin{tikzpicture}[font=\footnotesize, node distance=0.5cm, >=Stealth,
+  b/.style={draw, rounded corners, fill=ucrazul!10, align=center, minimum width=2.2cm, minimum height=0.7cm}]
+  \node[b] (adc) {ADC1};
+  \node[b, right=of adc] (fil) {Filtro $N{=}8$};
+  \node[b, right=of fil] (dz) {Zona muerta};
+  \node[b, right=of dz] (prop) {Proporcional\\\texttt{G\_BuildTiccmd}};
+  \node[b, below=0.5cm of dz] (menu) {Flechas en menú\\\texttt{DG\_GetKey}};
+  \node[b, below=0.5cm of adc] (sw) {PC8 + antirrebote\\20 ms};
+  \draw[->] (adc) -- (fil); \draw[->] (fil) -- (dz); \draw[->] (dz) -- (prop); \draw[->] (dz) -- (menu);
+\end{tikzpicture}
+\end{center}
+\small
+\begin{columns}[T]
+\column{0.5\textwidth}
+\begin{itemize}
+\item \textbf{Proporcional:} $v = v_{\max}\frac{|d|-D}{d_{\max}-D}$.
+\item Giro máx.\ 400 (teclado: 640); avance máx.\ 20 (teclado: 25).
+\end{itemize}
+\column{0.48\textwidth}
+\begin{itemize}
+\item Botón del joystick: \textbf{siguiente arma} / Enter.
+\item Botón azul: disparar. El táctil conserva el resto.
+\end{itemize}
+\end{columns}
+\cita{Ganssle, ``A Guide to Debouncing'': antirrebote por tiempo}
+\end{frame}
+
+%----------------------------------------------------------------------
+\begin{frame}{Resultados experimentales (1/2) \quien{Sheyla}}
+\begin{columns}[T]
+\column{0.5\textwidth}
+\textbf{Metodología de medición}
+\begin{itemize}\small
+\item Latencia: \textbf{EXTI} en el flanco de PC8 y contador de ciclos \textbf{DWT} (6 ns), hasta que el motor recibe el evento.
+\item Retraso del filtro: cuadro en que sale la muestra cruda frente al cuadro en que sale la filtrada.
+\end{itemize}
+\cita{ARMv7-M ARM: contador DWT CYCCNT}
+\textbf{Estabilidad en reposo (60 s)}
+\begin{itemize}\small
+\item Desplazamiento entre \pend{min} y \pend{max}; sin direcciones falsas.
+\item Joystick desconectado: los ejes se desactivan solos.
+\end{itemize}
+\column{0.48\textwidth}\centering
+\imagen{serial_reposo.png}{0.95\linewidth}
+\end{columns}
+\end{frame}
+
+%----------------------------------------------------------------------
+\begin{frame}{Resultados experimentales (2/2) \quien{Sheyla}}
+\begin{columns}[T]
+\column{0.52\textwidth}
+\small
+\begin{tabular}{@{}lc@{}}
+\toprule
+Métrica & Valor \\
+\midrule
+FPS (E1M1) & \pend{} (\,$\approx$21 con depuración) \\
+Latencia del botón, prom. & \pend{} ms \\
+Latencia del botón, mín.--máx. & \pend{}--\pend{} ms \\
+Retraso del filtro $N{=}8$ & \pend{} ms (\pend{} cuadros) \\
+Retraso sin filtro & \pend{} ms \\
+\bottomrule
+\end{tabular}
+\vspace{0.5em}
+\begin{itemize}\small
+\item Teoría: $\lceil D N/2047\rceil = 2$ cuadros $\approx 95$ ms a 21 FPS.
+\end{itemize}
+\column{0.45\textwidth}\centering
+\imagen{serial_medicion.png}{0.95\linewidth}
+\end{columns}
+\end{frame}
+
+%----------------------------------------------------------------------
+\begin{frame}{Conclusiones \quien{Sheyla}}
+\begin{itemize}
+\item Se integró un joystick analógico usando los \textbf{únicos 3 pines con ADC libres}, sin tocar los periféricos del port.
+\item El \textbf{filtro con buffer circular} y la \textbf{zona muerta} eliminan el movimiento involuntario, a cambio de unos 2 cuadros de retraso.
+\item El \textbf{control proporcional} da un manejo más fino que el táctil todo o nada.
+\item Con \textbf{EXTI + DWT} medimos la latencia sin equipo externo: \pend{X} ms, jugable.
+\item Trabajo futuro: ADC con DMA y temporizador (retraso independiente de los FPS) y un segundo joystick.
+\end{itemize}
+\end{frame}
+
+%----------------------------------------------------------------------
+\begin{frame}{Referencias y su uso \quien{Sheyla}}
+\scriptsize
+\begin{enumerate}
+\item bane9, \emph{STM32DISCOVERY\_DOOM}, GitHub: port base; ahí se engancha la entrada (\texttt{virtual\_joystick}).
+\item ozkl, \emph{doomgeneric}, GitHub: interfaz \texttt{DG\_GetKey} y estructura del motor.
+\item ST, \emph{UM1670}: cabeceras P1/P2 y pines libres de la tarjeta.
+\item ST, \emph{DS9405} (hoja de datos del STM32F429): tolerancia de tensión de los pines analógicos.
+\item ST, \emph{RM0090}: registros del ADC (CR2, SMPR, SQR, SR) y EXTI.
+\item Arm, \emph{ARMv7-M Architecture Reference Manual}: contador de ciclos DWT para la latencia.
+\item S. W. Smith, \emph{DSP Guide}, cap. 15: diseño del promedio móvil y su respuesta a picos.
+\item J. Ganssle, \emph{A Guide to Debouncing}: tiempo de antirrebote del pulsador.
+\item libopencm3 (material del curso): referencia de la secuencia de configuración del ADC.
+\end{enumerate}
+\end{frame}
+
+\end{document}

@@ -25,6 +25,12 @@ uint32_t DG_GetTicksMs()
 }
 
 
+int vj_menu_active(void)
+{
+	extern boolean menuactive;
+	return menuactive ? 1 : 0;
+}
+
 int DG_GetKey(int* pressed, unsigned char* key)
 {
 	extern boolean	menuactive;
@@ -98,6 +104,45 @@ int DG_GetKey(int* pressed, unsigned char* key)
 		{
 			*key = KEY_USE;
 		}
+		break;
+	}
+	case VJ_JOY_UP:
+	{
+		*key = KEY_UPARROW;
+		break;
+	}
+	case VJ_JOY_DOWN:
+	{
+		*key = KEY_DOWNARROW;
+		break;
+	}
+	case VJ_JOY_LEFT:
+	{
+		*key = KEY_LEFTARROW;
+		break;
+	}
+	case VJ_JOY_RIGHT:
+	{
+		*key = KEY_RIGHTARROW;
+		break;
+	}
+	case VJ_JOY_BUTTON:
+	{
+		/* En el juego: siguiente arma (KEYP_PLUS = key_nextweapon).
+		 * En menus: Enter.
+		 * Se recuerda la tecla enviada al presionar para soltar la misma,
+		 * aunque menuactive cambie entre ambos eventos. */
+		static unsigned char joy_btn_key = KEYP_PLUS;
+
+		if(evt.event_type == VJ_PRESSED)
+		{
+			extern void hwj_measure_button_delivered(void);
+
+			joy_btn_key = menuactive ? KEY_ENTER : KEYP_PLUS;
+			hwj_measure_button_delivered();
+		}
+
+		*key = joy_btn_key;
 		break;
 	}
 	default:

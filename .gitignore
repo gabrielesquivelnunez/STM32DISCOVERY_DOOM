@@ -55,3 +55,15 @@ Debug/
 Release/
 
 STM32DISCOVERY_DOOM.launch
+build_cli/
+
+# LaTeX (se compila en Overleaf)
+*.aux
+*.log
+*.nav
+*.out
+*.snm
+*.toc
+*.synctex.gz
+*.fdb_latexmk
+*.fls

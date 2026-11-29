@@ -6,6 +6,7 @@
  */
 
 #include "virtual_joystick.h"
+#include "hw_joystick.h"
 #include "../../Drivers/BSP/STM32F429I-Discovery/stm32f429i_discovery.h"
 #include "../../Drivers/BSP/STM32F429I-Discovery/stm32f429i_discovery_ts.h"
 #include "../Display/display.h"
@@ -98,6 +99,7 @@ void virtual_joystick_init(void)
 {
 	BSP_PB_Init(BUTTON_KEY, BUTTON_MODE_GPIO);
 	BSP_TS_Init(display_get_width(), display_get_height());
+	hwj_init();
 }
 
 static inline void set_state(virtual_joystick_key key, virtual_joystick_event_type event_type)
@@ -172,10 +174,30 @@ static inline void check_pb(void)
 	set_state(VJ_PUSH_BUTTON, pb ? VJ_PRESSED : VJ_RELEASED);
 }
 
+/* Joystick fisico: se consulta el estado completo (nivel) en cada cuadro, asi
+ * que si set_state() ignora un cambio por tener un evento pendiente, el
+ * siguiente cuadro lo vuelve a intentar y converge solo.
+ *
+ * Los ejes solo generan flechas en los menus. Dentro del juego el movimiento
+ * es proporcional y entra por hwj_get_analog() desde G_BuildTiccmd(). */
+static void check_hwj(void)
+{
+	hwj_update();
+	hwj_state_t s = hwj_get_state();
+	bool menu = vj_menu_active();
+
+	set_state(VJ_JOY_UP,     (menu && s.y > 0) ? VJ_PRESSED : VJ_RELEASED);
+	set_state(VJ_JOY_DOWN,   (menu && s.y < 0) ? VJ_PRESSED : VJ_RELEASED);
+	set_state(VJ_JOY_LEFT,   (menu && s.x < 0) ? VJ_PRESSED : VJ_RELEASED);
+	set_state(VJ_JOY_RIGHT,  (menu && s.x > 0) ? VJ_PRESSED : VJ_RELEASED);
+	set_state(VJ_JOY_BUTTON, s.button ? VJ_PRESSED : VJ_RELEASED);
+}
+
 void virtual_joystick_loop(void)
 {
 	check_ts();
 	check_pb();
+	check_hwj();
 }
 
 virtual_joystick_event virtual_joystick_get_event(void)
