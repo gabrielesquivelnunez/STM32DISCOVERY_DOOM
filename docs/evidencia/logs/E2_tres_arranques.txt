@@ -1,0 +1,10 @@
+1-
+Starting D_DoomMain
+[HWJ] init: centro X=2094 Y=1990, zona muerta=500, filtro=8 muestras
+2-
+Starting D_DoomMain
+[HWJ] init: centro X=2094 Y=1991, zona muerta=500, filtro=8 muestras
+3-
+Starting D_DoomMain
+[HWJ] init: centro X=2094 Y=1991, zona muerta=500, filtro=8 muestras
+

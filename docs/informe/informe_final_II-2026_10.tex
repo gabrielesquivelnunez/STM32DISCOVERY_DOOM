@@ -53,7 +53,7 @@ Carné: C34919}
 \maketitle
 
 \begin{abstract}
-Se presenta el diseño e implementación de un control por joystick analógico físico (módulo KY-023) para un port de DOOM que corre sobre la tarjeta STM32F429I-Discovery, originalmente controlado solo por pantalla táctil. Los dos ejes del joystick se muestrean con el ADC1 del microcontrolador, programado directamente por registros, y la lectura se estabiliza con un filtro de promedio móvil implementado con buffer circular y una zona muerta regulable. El botón se lee por GPIO con antirrebote por tiempo. Dentro del juego, la inclinación se traduce en movimiento proporcional, y en los menús, en eventos de teclado. Se incorporó además un modo de medición que reporta los cuadros por segundo, la latencia del botón (capturada con interrupción externa y el contador de ciclos DWT) y el retraso que introduce el filtro. El sistema alcanza unos 21 cuadros por segundo \pend{confirmar con modo de medición}, con una latencia promedio del botón de \pend{X} ms y sin movimientos involuntarios en reposo, lo que permite jugar de forma fluida.
+Se presenta el diseño e implementación de un control por joystick analógico físico (módulo KY-023) para un port de DOOM que corre sobre la tarjeta STM32F429I-Discovery, originalmente controlado solo por pantalla táctil. Los dos ejes del joystick se muestrean con el ADC1 del microcontrolador, programado directamente por registros, y la lectura se estabiliza con un filtro de promedio móvil implementado con buffer circular y una zona muerta regulable. El botón se lee por GPIO con antirrebote por tiempo. Dentro del juego, la inclinación se traduce en movimiento proporcional, y en los menús, en eventos de teclado. Se incorporó además un modo de medición que reporta los cuadros por segundo, la latencia del botón (capturada con interrupción externa y el contador de ciclos DWT) y el retraso que introduce el filtro. El sistema alcanza unos 22 cuadros por segundo en juego (21,9 en promedio en modo de medición), con una latencia promedio del botón de 78~ms y sin movimientos involuntarios en reposo, lo que permite jugar de forma fluida.
 \end{abstract}
 
 \begin{IEEEkeywords}
@@ -108,6 +108,12 @@ SW & PC8 & GPIO/EXTI8 & Pull-up, activo en bajo \\
 \bottomrule
 \end{tabular}
 \end{table}
+
+\figura{p2yp1.jpg}{Conexión del joystick KY-023 a la tarjeta STM32F429I-DISC1: vista general.}{fig:pines}
+
+\figura{p1.jpg}{Conexión del joystick a la tarjeta: detalle 1.}{fig:p1}
+
+\figura{p2.jpg}{Conexión del joystick a la tarjeta: detalle 2.}{fig:p2}
 
 \begin{figure}[!t]
 \centering
@@ -221,7 +227,7 @@ La lógica del filtro (\texttt{hwj\_filter.c}) es independiente del hardware y s
 \subsection{Calibración y estabilidad en reposo}
 \figura{serial_reposo.png}{Salida serial en reposo: valores crudos, filtrados, desplazamiento y dirección.}{fig:serial}
 
-En \pend{N} arranques, el centro calibrado fue X = \pend{X} y Y = \pend{Y} cuentas. Con el joystick en reposo durante 60~s, el desplazamiento filtrado se mantuvo entre \pend{min} y \pend{max} cuentas, siempre dentro de la zona muerta, y no hubo movimientos involuntarios (Fig.~\ref{fig:serial}). Al desconectar VRx, el firmware detectó la calibración fuera de rango y desactivó los ejes.
+En 3 arranques consecutivos, el centro calibrado fue X = 2094 y Y = 1990, 1991 y 1991 cuentas. Con el joystick en reposo durante entre 50 y 305~s según el arranque, el desplazamiento filtrado se mantuvo entre $-29$ y $+31$ cuentas en X y entre $-5$ y $+4$ en Y, siempre dentro de la zona muerta ($\pm 500$), y no hubo movimientos involuntarios (Fig.~\ref{fig:serial}). Al desconectar VRx, el firmware detectó la calibración fuera de rango y desactivó los ejes.
 
 \subsection{Cuadros por segundo}
 Con la salida de depuración activa, la tasa observada fue de unos 21~FPS (Fig.~\ref{fig:serial}). En modo de medición se obtuvo la Tabla~\ref{tab:fps}.
@@ -233,8 +239,8 @@ Con la salida de depuración activa, la tasa observada fue de unos 21~FPS (Fig.~
 \toprule
 Escena & Mín. & Máx. & Prom. \\
 \midrule
-Menú / demo & \pend{} & \pend{} & \pend{} \\
-E1M1 jugando & \pend{} & \pend{} & \pend{} \\
+Menú / demo & 30,7 & 33,7 & 33,0 \\
+E1M1 jugando & 7,3 & 26,2 & 21,9 \\
 Depuración activa & --- & --- & $\approx 21$ \\
 \bottomrule
 \end{tabular}
@@ -243,9 +249,9 @@ Depuración activa & --- & --- & $\approx 21$ \\
 \subsection{Latencia de entrada}
 \figura{serial_medicion.png}{Salida del modo de medición: FPS, latencia del botón y retraso del filtro.}{fig:medicion}
 
-En \pend{30} pulsaciones, la latencia del botón, desde el flanco físico hasta que el motor recibe el evento, fue de \pend{min}--\pend{max}~ms, con un promedio de \pend{prom}~ms (Fig.~\ref{fig:medicion}). Esta cifra incluye los 20~ms de antirrebote. Hasta la pantalla se suma como máximo un cuadro de dibujo ($1/\text{FPS} \approx 48$~ms a 21~FPS).
+En 34 pulsaciones con el filtro de $N=8$, la latencia del botón, desde el flanco físico hasta que el motor recibe el evento, fue de 49,3 a 110,8~ms, con un promedio de 78,1~ms (Fig.~\ref{fig:medicion}); solo 4 de las 34 superaron los 100~ms. Con $N=1$ (30 pulsaciones) el promedio fue de 70,8~ms, así que el filtro de los ejes no afecta al botón. Esta cifra incluye los 20~ms de antirrebote. Hasta la pantalla se suma como máximo un cuadro de dibujo ($1/\text{FPS} \approx 48$~ms a 21~FPS).
 
-La Tabla~\ref{tab:filtro} compara el retraso que agrega el filtro contra la versión sin filtro ($N=1$).
+La Tabla~\ref{tab:filtro} compara el retraso que agrega el filtro contra la versión sin filtro ($N=1$). El retraso con $N=8$ es el promedio de 117 empujes válidos en ambos ejes (X: 74,7~ms, Y: 78,8~ms); se excluyeron 15 registros de 0,0~ms que aparecen cuando el eje se vuelve a mover antes de que el filtro termine de decaer. Con $N=1$ los 81 registros fueron 0,0~ms. Las direcciones falsas en reposo con $N=1$ no se midieron (n.~m.).
 
 \begin{table}[!t]
 \caption{Efecto del filtro de promedio móvil}\label{tab:filtro}
@@ -254,14 +260,22 @@ La Tabla~\ref{tab:filtro} compara el retraso que agrega el filtro contra la vers
 \toprule
 Filtro & Retraso (ms) & Cuadros & Dir. falsas en reposo \\
 \midrule
-$N=8$ & \pend{} & \pend{} & \pend{} \\
-$N=1$ & \pend{} & \pend{} & \pend{} \\
+$N=8$ & 77,0 & 1,74 & 0 \\
+$N=1$ & 0,0 & 0 & n.~m. \\
 \bottomrule
 \end{tabular}
 \end{table}
 
 \subsection{Mapeo de controles}
-Se comprobaron todas las acciones de la Tabla~\ref{tab:controles}, incluido el control proporcional: con poca inclinación el giro es visiblemente más lento que al tope. \pend{Confirmar e incluir foto o captura del juego.}
+Se comprobaron todas las acciones de la Tabla~\ref{tab:controles}, incluido el control proporcional: con poca inclinación el giro es visiblemente más lento que al tope. La demostración completa se grabó en video (Sección~\ref{sec:videos}). En la prueba del botón se detectaron 46 pulsaciones en la sesión de medición, con el contador consecutivo, sin saltos ni duplicados, lo que respalda que el antirrebote entrega una sola tecla por pulsación. Con solo el puño y la pistola disponibles, en 20 pulsaciones el arma cambió 15 veces (conteo manual): el cambio de pistola a puño requirió toques extra, y no se pudo repetir la prueba con tres armas.
+
+\subsection{Evidencia en video}\label{sec:videos}
+Las demostraciones en la tarjeta se grabaron y se publicaron como videos no listados:
+\begin{itemize}
+\item Funcionamiento completo (controles y cambio de arma con el botón): \url{https://youtu.be/mJQBWYou6Ts}
+\item Funcionamiento desde cero (flasheo, estado de los LEDs y arranque): \url{https://youtu.be/rCl1BN9R6Fk}
+\item Navegación del menú con el joystick: \url{https://youtu.be/pnj2j-WH0fg}
+\end{itemize}
 
 %======================================================================
 \section{Conclusiones}
@@ -269,9 +283,9 @@ Se comprobaron todas las acciones de la Tabla~\ref{tab:controles}, incluido el c
 \begin{itemize}
 \item Se integró un joystick analógico físico al port de DOOM para la STM32F429I-Discovery usando los únicos tres pines con ADC que el port deja libres, sin modificar los periféricos existentes.
 \item Programar el ADC directamente por registros evitó regenerar el proyecto con CubeMX. Cada conversión dura unos 4,6~$\mu$s, una carga despreciable por cuadro.
-\item El filtro de promedio móvil con buffer circular, de costo $O(1)$, junto con la zona muerta, eliminó los movimientos involuntarios en reposo. Su costo es un retraso de unos 2 cuadros en un empuje fuerte, que depende de la tasa de cuadros. Con unos 21~FPS esto equivale a \pend{X}~ms, aceptable para jugar.
+\item El filtro de promedio móvil con buffer circular, de costo $O(1)$, junto con la zona muerta, eliminó los movimientos involuntarios en reposo. Su costo es un retraso de unos 2 cuadros en un empuje fuerte, que depende de la tasa de cuadros. Con unos 22~FPS esto equivale a unos 77~ms (1,74 cuadros en promedio), aceptable para jugar.
 \item El control proporcional da un manejo más fino que el control todo o nada de la pantalla táctil, y la sensibilidad se ajusta con parámetros de compilación.
-\item La instrumentación con EXTI y el contador DWT permitió medir la latencia con resolución de nanosegundos sin equipo externo. La latencia medida, \pend{X}~ms en promedio, confirma que el sistema es jugable.
+\item La instrumentación con EXTI y el contador DWT permitió medir la latencia con resolución de nanosegundos sin equipo externo. La latencia medida, 78~ms en promedio, confirma que el sistema es jugable.
 \item Como trabajo futuro, se podría muestrear el ADC con DMA y un temporizador a frecuencia fija, para que el retraso del filtro no dependa de los FPS, y agregar un segundo joystick usando un multiplexor analógico o ADC3.
 \end{itemize}
 
@@ -289,3 +303,4 @@ Se comprobaron todas las acciones de la Tabla~\ref{tab:controles}, incluido el c
 \end{thebibliography}
 
 \end{document}
+

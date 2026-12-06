@@ -1,0 +1,280 @@
+õStarting D_DoomMain
+[HWJ] init: centro X=2094 Y=1990, zona muerta=500, filtro=1 muestras
+[MED] modo de medicion activo (filtro=1 muestras)
+                           Doom Generic 0.1
+Z_Init: Init zone memory allocation daemon. 
+zone memory: 0xd00a5000, 75b000 allocated for zone
+Using doom_config for configuration and saves
+V_Init: allocate screens.
+M_LoadDefaults: Load system defaults.
+saving config in doom_configdefault.cfg
+W_Init: Init WADfiles.
+ adding doom.wad
+===========================================================================
+                            DOOM Shareware
+===========================================================================
+ Doom Generic is free software, covered by the GNU General Public
+ License.  There is NO warranty; not even for MERCHANTABILITY or FITNESS
+ FOR A PARTICULAR PURPOSE. You are welcome to change and distribute
+ copies under certain conditions. See the source for more information.
+===========================================================================
+I_Init: Setting up machine state.
+M_Init: Init miscellaneous info.
+R_Init: Init DOOM refresh daemon - ...................
+P_Init: Init Playloop state.
+S_Init: Setting up sound.
+D_CheckNetGame: Checking network game status.
+startskill 2  deathmatch: 0  startmap: 1  startepisode: 1
+player 1 of 1 (1 nodes)
+Emulating the behavior of the 'Doom 1.9' executable.
+HU_Init: Setting up heads up display.
+ST_Init: Init status bar.
+I_InitGraphics: framebuffer: x_res: 240, y_res: 320, x_virtual: 240, y_virtual: 320, bpp: 16
+I_InitGraphics: framebuffer: RGBA: 5650, red_off: 11, green_off: 5, blue_off: 0, transp_off: 16
+I_InitGraphics: DOOM screen size: w x h: 320 x 200
+I_InitGraphics: Auto-scaling factor: 0
+[MED] fps 0.3
+[MED] fps 30.7
+[MED] fps 33.7
+[MED] fps 33.7
+[MED] fps 33.7
+[MED] fps 13.2
+[MED] fps 22.6
+[MED] fps 24.5
+[MED] fps 22.6
+[MED] fps 21.5
+[MED] fps 22.7
+[MED] fps 21.7
+[MED] fps 19.9
+[MED] fps 21.8
+[MED] fps 22.9
+[MED] fps 22.3
+[MED] fps 22.0
+[MED] fps 21.9
+[MED] fps 21.7
+[MED] fps 22.2
+[MED] fps 22.7
+[MED] fps 24.5
+[MED] fps 22.2
+[MED] fps 22.3
+[MED] fps 23.6
+[MED] fps 23.1
+[MED] fps 22.1
+[MED] fps 20.5
+[MED] eje X: retraso del filtro 0.0 ms (0 cuadros)
+[MED] fps 21.9
+[MED] eje X: retraso del filtro 0.0 ms (0 cuadros)
+[MED] fps 22.6
+[MED] eje Y: retraso del filtro 0.0 ms (0 cuadros)
+[MED] fps 21.5
+[MED] fps 23.0
+[MED] eje Y: retraso del filtro 0.0 ms (0 cuadros)
+[MED] eje X: retraso del filtro 0.0 ms (0 cuadros)
+[MED] fps 22.4
+[MED] fps 20.1
+[MED] fps 21.0
+[MED] boton: 72.8 ms | n=1 min=72.8 max=72.8 prom=72.8 ms
+[MED] boton: 87.7 ms | n=2 min=72.8 max=87.7 prom=80.2 ms
+[MED] fps 19.0
+[MED] boton: 84.9 ms | n=3 min=72.8 max=87.7 prom=81.8 ms
+[MED] fps 17.7
+[MED] boton: 103.5 ms | n=4 min=72.8 max=103.5 prom=87.2 ms
+[MED] fps 0.7
+[MED] boton: 56.2 ms | n=5 min=56.2 max=103.5 prom=81.0 ms
+[MED] boton: 50.6 ms | n=6 min=50.6 max=103.5 prom=76.0 ms
+[MED] fps 22.0
+[MED] boton: 65.1 ms | n=7 min=50.6 max=103.5 prom=74.4 ms
+[MED] boton: 55.4 ms | n=8 min=50.6 max=103.5 prom=72.0 ms
+[MED] fps 22.0
+[MED] boton: 52.7 ms | n=9 min=50.6 max=103.5 prom=69.9 ms
+[MED] boton: 83.8 ms | n=10 min=50.6 max=103.5 prom=71.3 ms
+[MED] fps 22.0
+[MED] boton: 75.9 ms | n=11 min=50.6 max=103.5 prom=71.7 ms
+[MED] boton: 80.8 ms | n=12 min=50.6 max=103.5 prom=72.4 ms
+[MED] fps 21.9
+[MED] boton: 65.9 ms | n=13 min=50.6 max=103.5 prom=71.9 ms
+[MED] fps 22.0
+[MED] boton: 87.0 ms | n=14 min=50.6 max=103.5 prom=73.0 ms
+[MED] boton: 58.8 ms | n=15 min=50.6 max=103.5 prom=72.1 ms
+[MED] fps 22.0
+[MED] boton: 64.1 ms | n=16 min=50.6 max=103.5 prom=71.6 ms
+[MED] boton: 71.6 ms | n=17 min=50.6 max=103.5 prom=71.6 ms
+[MED] fps 22.0
+[MED] boton: 57.4 ms | n=18 min=50.6 max=103.5 prom=70.8 ms
+[MED] boton: 73.4 ms | n=19 min=50.6 max=103.5 prom=70.9 ms
+[MED] fps 22.0
+[MED] boton: 87.1 ms | n=20 min=50.6 max=103.5 prom=71.7 ms
+[MED] boton: 78.0 ms | n=21 min=50.6 max=103.5 prom=72.0 ms
+[MED] fps 22.0
+[MED] boton: 56.4 ms | n=22 min=50.6 max=103.5 prom=71.3 ms
+[MED] boton: 58.3 ms | n=23 min=50.6 max=103.5 prom=70.8 ms
+[MED] fps 22.0
+[MED] boton: 85.5 ms | n=24 min=50.6 max=103.5 prom=71.4 ms
+[MED] boton: 50.8 ms | n=25 min=50.6 max=103.5 prom=70.5 ms
+[MED] fps 22.0
+[MED] boton: 59.9 ms | n=26 min=50.6 max=103.5 prom=70.1 ms
+[MED] boton: 90.5 ms | n=27 min=50.6 max=103.5 prom=70.9 ms
+[MED] fps 21.9
+[MED] fps 22.0
+[MED] fps 22.0
+[MED] boton: 82.7 ms | n=28 min=50.6 max=103.5 prom=71.3 ms
+[MED] boton: 75.3 ms | n=29 min=50.6 max=103.5 prom=71.5 ms
+[MED] fps 21.9
+[MED] boton: 50.8 ms | n=30 min=50.6 max=103.5 prom=70.8 ms
+[MED] fps 22.2
+[MED] fps 22.0
+[MED] fps 22.0
+[MED] fps 22.0
+[MED] eje Y: retraso del filtro 0.0 ms (0 cuadros)
+[MED] eje X: retraso del filtro 0.0 ms (0 cuadros)
+[MED] fps 21.7
+[MED] eje Y: retraso del filtro 0.0 ms (0 cuadros)
+[MED] eje X: retraso del filtro 0.0 ms (0 cuadros)
+[MED] fps 20.9
+[MED] eje Y: retraso del filtro 0.0 ms (0 cuadros)
+[MED] eje X: retraso del filtro 0.0 ms (0 cuadros)
+[MED] eje Y: retraso del filtro 0.0 ms (0 cuadros)
+[MED] eje X: retraso del filtro 0.0 ms (0 cuadros)
+[MED] fps 20.7
+[MED] eje Y: retraso del filtro 0.0 ms (0 cuadros)
+[MED] eje X: retraso del filtro 0.0 ms (0 cuadros)
+[MED] eje Y: retraso del filtro 0.0 ms (0 cuadros)
+[MED] eje X: retraso del filtro 0.0 ms (0 cuadros)
+[MED] fps 20.3
+[MED] eje Y: retraso del filtro 0.0 ms (0 cuadros)
+[MED] eje X: retraso del filtro 0.0 ms (0 cuadros)
+[MED] eje Y: retraso del filtro 0.0 ms (0 cuadros)
+[MED] eje X: retraso del filtro 0.0 ms (0 cuadros)
+[MED] fps 21.5
+[MED] eje Y: retraso del filtro 0.0 ms (0 cuadros)
+[MED] eje Y: retraso del filtro 0.0 ms (0 cuadros)
+[MED] fps 21.8
+[MED] eje Y: retraso del filtro 0.0 ms (0 cuadros)
+[MED] eje Y: retraso del filtro 0.0 ms (0 cuadros)
+[MED] fps 25.0
+[MED] eje Y: retraso del filtro 0.0 ms (0 cuadros)
+[MED] eje Y: retraso del filtro 0.0 ms (0 cuadros)
+[MED] eje Y: retraso del filtro 0.0 ms (0 cuadros)
+[MED] fps 24.7
+[MED] eje Y: retraso del filtro 0.0 ms (0 cuadros)
+[MED] eje Y: retraso del filtro 0.0 ms (0 cuadros)
+[MED] fps 24.5
+[MED] eje Y: retraso del filtro 0.0 ms (0 cuadros)
+[MED] eje Y: retraso del filtro 0.0 ms (0 cuadros)
+[MED] fps 24.5
+[MED] eje Y: retraso del filtro 0.0 ms (0 cuadros)
+[MED] eje Y: retraso del filtro 0.0 ms (0 cuadros)
+[MED] fps 24.5
+[MED] eje Y: retraso del filtro 0.0 ms (0 cuadros)
+[MED] eje Y: retraso del filtro 0.0 ms (0 cuadros)
+[MED] fps 23.0
+[MED] eje Y: retraso del filtro 0.0 ms (0 cuadros)
+[MED] eje Y: retraso del filtro 0.0 ms (0 cuadros)
+[MED] eje Y: retraso del filtro 0.0 ms (0 cuadros)
+[MED] fps 21.3
+[MED] eje Y: retraso del filtro 0.0 ms (0 cuadros)
+[MED] eje Y: retraso del filtro 0.0 ms (0 cuadros)
+[MED] fps 21.4
+[MED] eje Y: retraso del filtro 0.0 ms (0 cuadros)
+[MED] eje Y: retraso del filtro 0.0 ms (0 cuadros)
+[MED] fps 22.2
+[MED] eje Y: retraso del filtro 0.0 ms (0 cuadros)
+[MED] eje Y: retraso del filtro 0.0 ms (0 cuadros)
+[MED] eje Y: retraso del filtro 0.0 ms (0 cuadros)
+[MED] fps 22.5
+[MED] eje Y: retraso del filtro 0.0 ms (0 cuadros)
+[MED] eje Y: retraso del filtro 0.0 ms (0 cuadros)
+[MED] fps 23.3
+[MED] eje Y: retraso del filtro 0.0 ms (0 cuadros)
+[MED] eje X: retraso del filtro 0.0 ms (0 cuadros)
+[MED] fps 22.4
+[MED] eje X: retraso del filtro 0.0 ms (0 cuadros)
+[MED] eje X: retraso del filtro 0.0 ms (0 cuadros)
+[MED] fps 21.1
+[MED] eje X: retraso del filtro 0.0 ms (0 cuadros)
+[MED] eje X: retraso del filtro 0.0 ms (0 cuadros)
+[MED] fps 21.2
+[MED] eje X: retraso del filtro 0.0 ms (0 cuadros)
+[MED] eje X: retraso del filtro 0.0 ms (0 cuadros)
+[MED] fps 22.7
+[MED] eje X: retraso del filtro 0.0 ms (0 cuadros)
+[MED] eje X: retraso del filtro 0.0 ms (0 cuadros)
+[MED] fps 24.2
+[MED] eje X: retraso del filtro 0.0 ms (0 cuadros)
+[MED] eje X: retraso del filtro 0.0 ms (0 cuadros)
+[MED] eje X: retraso del filtro 0.0 ms (0 cuadros)
+[MED] fps 24.7
+[MED] eje X: retraso del filtro 0.0 ms (0 cuadros)
+[MED] fps 25.1
+[MED] eje X: retraso del filtro 0.0 ms (0 cuadros)
+[MED] eje X: retraso del filtro 0.0 ms (0 cuadros)
+[MED] fps 25.0
+[MED] eje X: retraso del filtro 0.0 ms (0 cuadros)
+[MED] fps 25.3
+[MED] eje X: retraso del filtro 0.0 ms (0 cuadros)
+[MED] fps 25.2
+[MED] eje X: retraso del filtro 0.0 ms (0 cuadros)
+[MED] eje X: retraso del filtro 0.0 ms (0 cuadros)
+[MED] fps 25.0
+[MED] eje X: retraso del filtro 0.0 ms (0 cuadros)
+[MED] eje X: retraso del filtro 0.0 ms (0 cuadros)
+[MED] fps 23.9
+[MED] eje X: retraso del filtro 0.0 ms (0 cuadros)
+[MED] eje X: retraso del filtro 0.0 ms (0 cuadros)
+[MED] fps 22.1
+[MED] eje X: retraso del filtro 0.0 ms (0 cuadros)
+[MED] eje Y: retraso del filtro 0.0 ms (0 cuadros)
+[MED] eje X: retraso del filtro 0.0 ms (0 cuadros)
+[MED] fps 21.0
+[MED] eje X: retraso del filtro 0.0 ms (0 cuadros)
+[MED] eje X: retraso del filtro 0.0 ms (0 cuadros)
+[MED] fps 21.2
+[MED] eje X: retraso del filtro 0.0 ms (0 cuadros)
+[MED] eje X: retraso del filtro 0.0 ms (0 cuadros)
+[MED] fps 22.3
+[MED] eje X: retraso del filtro 0.0 ms (0 cuadros)
+[MED] eje X: retraso del filtro 0.0 ms (0 cuadros)
+[MED] fps 23.8
+[MED] fps 24.6
+[MED] fps 24.6
+[MED] fps 24.6
+[MED] fps 24.6
+[MED] fps 24.6
+[MED] fps 24.6
+[MED] fps 24.6
+[MED] fps 24.6
+[MED] fps 24.6
+[MED] fps 24.6
+[MED] fps 24.6
+[MED] fps 24.6
+[MED] fps 24.6
+[MED] fps 24.6
+[MED] fps 24.6
+[MED] fps 24.6
+[MED] fps 24.6
+[MED] fps 24.6
+[MED] fps 24.6
+[MED] fps 24.6
+[MED] fps 24.6
+[MED] fps 24.6
+[MED] fps 24.6
+[MED] fps 24.6
+[MED] fps 24.6
+[MED] fps 24.6
+[MED] fps 24.6
+[MED] fps 24.6
+[MED] fps 24.6
+[MED] fps 24.6
+[MED] fps 24.6
+[MED] fps 24.6
+[MED] fps 24.6
+[MED] fps 24.6
+[MED] fps 24.6
+[MED] fps 24.6
+[MED] fps 24.6
+[MED] fps 24.6
+[MED] fps 24.6
+[MED] fps 24.6
+[MED] fps 24.6
+[MED] fps 24.6
+[MED] fps 24.6

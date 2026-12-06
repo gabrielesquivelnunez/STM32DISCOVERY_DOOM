@@ -173,7 +173,17 @@ Protocolo de experimentos para la demostración: [docs/demostracion/protocolo_de
 
 ---
 
-## 9. Créditos y licencia
+## 9. Evidencia en video
+
+- [Funcionamiento completo](https://youtu.be/mJQBWYou6Ts): controles, cambio de arma con el botón del joystick.
+- [Funcionamiento desde cero](https://youtu.be/rCl1BN9R6Fk): flasheo, LEDs y arranque.
+- [Menú con el joystick](https://youtu.be/pnj2j-WH0fg)
+
+Capturas, fotos y logs de las pruebas: `docs/evidencia/`.
+
+---
+
+## 10. Créditos y licencia
 
 - Port original para la STM32F429I-DISC1: Branislav ([bane9/STM32DISCOVERY_DOOM](https://github.com/bane9/STM32DISCOVERY_DOOM)).
 - Motor: [doomgeneric](https://github.com/ozkl/doomgeneric), derivado de Chocolate Doom y del código fuente de DOOM de id Software.
