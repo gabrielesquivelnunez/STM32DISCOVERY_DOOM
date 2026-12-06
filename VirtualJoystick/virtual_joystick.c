@@ -174,13 +174,11 @@ static inline void check_pb(void)
 	set_state(VJ_PUSH_BUTTON, pb ? VJ_PRESSED : VJ_RELEASED);
 }
 
-/* Joystick fisico: se consulta el estado completo (nivel) en cada cuadro, asi
- * que si set_state() ignora un cambio por tener un evento pendiente, el
- * siguiente cuadro lo vuelve a intentar y converge solo.
- *
- * Los ejes solo generan flechas en los menus. Dentro del juego el movimiento
- * es proporcional y entra por hwj_get_analog() desde G_BuildTiccmd(). */
-static void check_hwj(void)
+/*se consulta el estado completo  en cada cuadro, si set_state() ignora un cambio por tener un evento pendiente, el
+  siguiente cuadro lo vuelve a intentar
+  */
+
+  static void check_hwj(void)
 {
 	hwj_update();
 	hwj_state_t s = hwj_get_state();

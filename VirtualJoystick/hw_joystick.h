@@ -21,13 +21,12 @@
 
 /* ---------------- Ajustes ---------------- */
 
-/* Zona muerta alrededor del centro, en cuentas del ADC (0..4095).
- * Ajustar mirando el valor "off" en reposo por el serial. */
+/* Zona muerta alrededor del centro */
 #ifndef HWJ_DEADZONE_DEFAULT
 #define HWJ_DEADZONE_DEFAULT 500
 #endif
 
-/* Muestras para calibrar el centro al arrancar (no tocar el joystick). */
+/* Muestras para calibrar el centro al arrancar */
 #ifndef HWJ_CALIB_SAMPLES
 #define HWJ_CALIB_SAMPLES 32
 #endif
@@ -38,8 +37,7 @@
 #endif
 
 /* Invertir ejes segun como quede montado el modulo.
- * Convencion: X positivo = derecha, Y positivo = arriba (avanzar).
- * Con el modulo del grupo el eje Y salia al reves; X estaba bien. */
+ X positivo = derecha, Y positivo = arriba */
 #ifndef HWJ_INVERT_X
 #define HWJ_INVERT_X 0
 #endif
@@ -48,13 +46,12 @@
 #define HWJ_INVERT_Y 1
 #endif
 
-/* ---- Sensibilidad (control proporcional dentro del juego) ----
- * Fuera de la zona muerta, la velocidad crece linealmente con la inclinacion
- * hasta llegar al maximo en HWJ_FULL_SCALE cuentas del centro.
- * Referencia del teclado en DOOM, por tic (35 tics/s):
- *   giro: 320 (primeros 6 tics) y luego 640 (unidades de angleturn)
- *   avance: 25 caminando, 50 corriendo
- * Bajar estos valores = joystick menos sensible. */
+/* ---- Sensibilidad ----
+ Cuando no se esta en la zona muerta, la velocidad crece linealmente con la inclinacion
+ En teclado en DOOM original por tic son 35 tics/s
+    giro: 320 (primeros 6 tics) y luego 640 (unidades de angleturn)
+    avance: 25 caminando, 50 corriendo
+*/
 #ifndef HWJ_TURN_MAX
 #define HWJ_TURN_MAX 400
 #endif
@@ -64,29 +61,30 @@
 #endif
 
 /* Desplazamiento (en cuentas) donde se alcanza el maximo. Menor que 2047
- * porque muchos KY-023 no llegan a los extremos del ADC. */
-#ifndef HWJ_FULL_SCALE
+ porque  el joystick KY-023 no llega a los extremos del ADC. */
+
+ #ifndef HWJ_FULL_SCALE
 #define HWJ_FULL_SCALE 1800
 #endif
 
 /* 1: imprime por el serial (115200) cada HWJ_DEBUG_PERIOD_MS el estado del
- * joystick y los cuadros por segundo. Poner en 0 para medir latencia/FPS
- * sin la carga del printf. */
+  joystick y los cuadros por segundo. Poner en 0 para medir latencia/FPS
+  sin la carga del printf. */
 #ifndef HWJ_DEBUG
 #define HWJ_DEBUG 1
 #endif
 
 /* 1: modo de medicion para el informe y la demostracion. Imprime por serial:
- *   [MED] fps        cada segundo (cuadros por segundo del juego)
- *   [MED] boton      latencia desde el flanco fisico del boton (interrupcion
- *                    EXTI en PC8, medido con el contador de ciclos DWT) hasta
- *                    que el motor de DOOM recibe el evento
- *   [MED] eje        retraso que agrega el filtro: tiempo desde que la
- *                    muestra cruda sale de la zona muerta hasta que la salida
- *                    filtrada da direccion
- * Recomendado con HWJ_DEBUG=0. Se puede activar sin editar el codigo:
- *   EXTRA_CFLAGS="-DHWJ_DEBUG=0 -DHWJ_MEASURE=1" tools/compilar.sh
- * y comparar con y sin filtro agregando -DHWJ_FILTER_SIZE=1. */
+    [MED] fps        cada segundo (cuadros por segundo del juego)
+    [MED] boton      latencia desde el flanco fisico del boton (interrupcion
+                     EXTI en PC8, medido con el contador de ciclos DWT) hasta
+                     que el motor de DOOM recibe el evento
+    [MED] eje        retraso que agrega el filtro: tiempo desde que la
+                     muestra cruda sale de la zona muerta hasta que la salida
+                     filtrada da direccion
+  Recomendado con HWJ_DEBUG=0. Se puede activar sin editar el codigo:
+    EXTRA_CFLAGS="-DHWJ_DEBUG=0 -DHWJ_MEASURE=1" tools/compilar.sh
+  y comparar con y sin filtro agregando -DHWJ_FILTER_SIZE=1. */
 #ifndef HWJ_MEASURE
 #define HWJ_MEASURE 0
 #endif

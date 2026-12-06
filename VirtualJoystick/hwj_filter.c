@@ -24,8 +24,8 @@ void hwj_filter_fill(hwj_filter_t* f, uint16_t value)
 
 void hwj_filter_push(hwj_filter_t* f, uint16_t sample)
 {
-	/* La suma se mantiene en linea: se resta la muestra que sale y se suma
-	 * la que entra, sin recorrer el buffer. */
+	/* La suma se mantiene en linea se resta la muestra que sale y se suma
+	  la que entra, sin tener que recorrer el buffer */
 	f->sum -= f->buf[f->idx];
 	f->buf[f->idx] = sample;
 	f->sum += sample;

@@ -1,8 +1,8 @@
 /*
- * virtual_joystick.h
- *
- *  Created on: 15.11.2021.
- *      Author: Branislav
+  virtual_joystick.h
+ 
+   Created on: 15.11.2021.
+       Author: Branislav
  */
 
 #ifndef VIRTUAL_JOYSTICK_H_
@@ -22,9 +22,13 @@ typedef enum
 	VJ_SCREEN_RIGHT,
 	VJ_SCREEN_CENTER,
 
-	/* Joystick fisico (KY-023). Deben ir DESPUES de VJ_SCREEN_CENTER:
-	 * check_ts() suelta todo el rango VJ_SCREEN_UP..VJ_SCREEN_CENTER cuando
-	 * no hay toque en la pantalla. */
+	/*joystick, va DESPUES de VJ_SCREEN_CENTER
+
+	  check_ts() suelta todo el rango VJ_SCREEN_UP
+	  
+	  VJ_SCREEN_CENTER cuando
+	  no hay toque en la pantalla. */
+
 	VJ_JOY_UP,
 	VJ_JOY_DOWN,
 	VJ_JOY_LEFT,
@@ -53,8 +57,8 @@ void virtual_joystick_loop(void);
 
 virtual_joystick_event virtual_joystick_get_event(void);
 
-/* Implementada en doomgeneric_stm32discovery.c: 1 si el menu de DOOM esta
+/* 1 si el menu de DOOM esta
  * abierto. */
-int vj_menu_active(void);
+int vj_menu_active(void); //esta en doomgeneric_stm32discovery.c
 
 #endif /* VIRTUAL_JOYSTICK_H_ */

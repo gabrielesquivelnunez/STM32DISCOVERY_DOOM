@@ -1,7 +1,4 @@
-% Presentacion final IE-0624, II-2026, Grupo 10. Duracion: 5 minutos.
-% Compilar en Overleaf con pdfLaTeX. Subir tambien la carpeta figuras/
-% (las mismas del informe). \pend{...} sale en ROJO: datos por medir.
-% Reparto sugerido: Gabriel diapositivas 1-5, Sheyla 6-10 (~2,5 min c/u).
+% Presentacion final IE-0624, II-2026, Grupo 10.
 
 \documentclass[aspectratio=169,10pt]{beamer}
 \usetheme{Madrid}
@@ -15,6 +12,8 @@
 \usepackage[spanish,es-tabla,es-nodecimaldot,es-noshorthands]{babel}
 \usepackage{booktabs}
 \usepackage{tikz}
+\usepackage{listings}
+\lstset{language=C,basicstyle=\ttfamily\tiny,keywordstyle=\color{ucrazul}\bfseries,commentstyle=\color{gray},frame=single,breaklines=true,showstringspaces=false,columns=fullflexible,aboveskip=0pt,belowskip=0pt}
 \usetikzlibrary{arrows.meta,positioning}
 
 \newcommand{\pend}[1]{\textcolor{red}{\textbf{[#1]}}}
@@ -37,7 +36,7 @@
 \end{frame}
 
 %----------------------------------------------------------------------
-\begin{frame}{Resumen }
+\begin{frame}{Resumen}
 \begin{itemize}
 \item Port de DOOM existente para la STM32F429I-DISC1, controlado \textbf{solo con pantalla táctil}.
 \item Agregamos un \textbf{joystick analógico KY-023}:
@@ -51,7 +50,7 @@
 \end{frame}
 
 %----------------------------------------------------------------------
-\begin{frame}{Introducción: motivación y objetivos }
+\begin{frame}{Introducción: motivación y objetivos}
 \begin{columns}[T]
 \column{0.48\textwidth}
 \textbf{Problema}
@@ -75,7 +74,7 @@ Control por joystick físico que permita jugar DOOM en tiempo real con respuesta
 \end{frame}
 
 %----------------------------------------------------------------------
-\begin{frame}{Desarrollo: hardware }
+\begin{frame}{Desarrollo: hardware}
 \begin{columns}[c]
 \column{0.5\textwidth}
 \small
@@ -100,7 +99,7 @@ SW & PC8 & pull-up / EXTI8 \\
 \end{frame}
 
 %----------------------------------------------------------------------
-\begin{frame}{Desarrollo: adquisición y filtrado }
+\begin{frame}{Desarrollo: adquisición y filtrado}
 \begin{columns}[T]
 \column{0.5\textwidth}
 \textbf{ADC1 por registros}
@@ -124,7 +123,7 @@ SW & PC8 & pull-up / EXTI8 \\
 \end{frame}
 
 %----------------------------------------------------------------------
-\begin{frame}{Desarrollo: integración con el motor }
+\begin{frame}{Desarrollo: integración con el motor}
 \begin{center}
 \begin{tikzpicture}[font=\footnotesize, node distance=0.5cm, >=Stealth,
   b/.style={draw, rounded corners, fill=ucrazul!10, align=center, minimum width=2.2cm, minimum height=0.7cm}]
@@ -154,7 +153,161 @@ SW & PC8 & pull-up / EXTI8 \\
 \end{frame}
 
 %----------------------------------------------------------------------
-\begin{frame}{Resultados experimentales (1/2) }
+\begin{frame}{Antes vs.\ ahora}
+\small
+\begin{tabular}{@{}p{0.2\textwidth}p{0.36\textwidth}p{0.38\textwidth}@{}}
+\toprule
+ & \textbf{Antes (port original)} & \textbf{Ahora (con joystick físico)} \\
+\midrule
+Entrada & Pantalla táctil (4 esquinas + centro) y botón azul & Se conserva todo y se suman 2 ejes analógicos y 1 botón \\
+Movimiento & Todo o nada: una tecla fija por dirección & Proporcional: poca inclinación, giro lento \\
+Lectura analógica & No había (pines con ADC libres: PA5, PC3) & ADC1 por registros, 12 bits, 84 ciclos de muestreo \\
+Ruido & No aplicaba & Promedio móvil $N{=}8$ y zona muerta de 500 cuentas \\
+Botón & Solo el azul (disparar) & PC8 con antirrebote de 20 ms: arma / Enter \\
+Medición & Ninguna & FPS, latencia (EXTI + DWT) y retraso del filtro \\
+\bottomrule
+\end{tabular}
+
+\vspace{0.2cm}
+{\footnotesize Archivos nuevos: \texttt{hw\_joystick.c/.h}, \texttt{hwj\_filter.c/.h}. Modificados: \texttt{virtual\_joystick.c/.h}, \texttt{doomgeneric\_stm32discovery.c}, \texttt{g\_game.c} (+833 líneas, ninguna borrada).}
+\end{frame}
+
+
+%----------------------------------------------------------------------
+\begin{frame}[fragile]{Código nuevo: \texttt{hwj\_filter.c} (archivo nuevo)}
+\textbf{Antes:} no había filtrado. \textbf{Ahora:} promedio móvil de $N{=}8$ con buffer circular y suma en línea, costo $O(1)$.
+\begin{lstlisting}
+void hwj_filter_push(hwj_filter_t* f, uint16_t sample)
+{
+    f->sum -= f->buf[f->idx];   /* sale la muestra mas vieja */
+    f->buf[f->idx] = sample;
+    f->sum += sample;           /* entra la nueva */
+
+    f->idx++;
+    if(f->idx >= HWJ_FILTER_SIZE) f->idx = 0;
+}
+
+uint16_t hwj_filter_avg(const hwj_filter_t* f)
+{
+    return (uint16_t) (f->sum / HWJ_FILTER_SIZE);
+}
+\end{lstlisting}
+\end{frame}
+
+%----------------------------------------------------------------------
+\begin{frame}[fragile]{Código nuevo: \texttt{hw\_joystick.c} (1/2), ADC por registros}
+\textbf{Antes:} el módulo ADC de HAL estaba desactivado en el proyecto y no se leía ningún pin analógico. \textbf{Ahora:} ADC1 se configura directo con CMSIS.
+\begin{lstlisting}
+RCC->APB2ENR |= RCC_APB2ENR_ADC1EN;          /* reloj del ADC1 */
+ADC1->CR2 = 0;
+ADC1->CR1 = 0;                               /* 12 bits, sin scan */
+ADC1->SMPR2 = (ADC1->SMPR2 & ~ADC_SMPR2_SMP5)  | ADC_SMPR2_SMP5_2;   /* PA5, 84 ciclos */
+ADC1->SMPR1 = (ADC1->SMPR1 & ~ADC_SMPR1_SMP13) | ADC_SMPR1_SMP13_2;  /* PC3, 84 ciclos */
+ADC1->SQR1 = 0;                              /* una conversion por secuencia */
+ADC1->CR2 |= ADC_CR2_ADON;                   /* enciende el ADC */
+
+/* lectura de un canal */
+ADC1->SQR3 = channel;
+ADC1->SR = 0;
+ADC1->CR2 |= ADC_CR2_SWSTART;
+while(!(ADC1->SR & ADC_SR_EOC)) { }
+return (uint16_t) (ADC1->DR & 0x0FFFU);
+\end{lstlisting}
+\end{frame}
+
+%----------------------------------------------------------------------
+\begin{frame}[fragile]{Código nuevo: \texttt{hw\_joystick.c} (2/2), zona muerta y escala}
+\textbf{Antes:} el movimiento era todo o nada, con una velocidad fija por tecla. \textbf{Ahora:} la velocidad crece linealmente con la inclinación.
+\begin{lstlisting}
+/* 0 en el borde de la zona muerta, max en HWJ_FULL_SCALE */
+static int scale_axis(int32_t off, int32_t max)
+{
+    int32_t mag = off < 0 ? -off : off;
+    if(mag <= deadzone) return 0;                 /* zona muerta */
+
+    int32_t span = HWJ_FULL_SCALE - (int32_t) deadzone;
+    int32_t v = ((mag - (int32_t) deadzone) * max) / span;
+    if(v > max) v = max;
+
+    return off < 0 ? -v : v;
+}
+
+void hwj_get_analog(int* turn, int* forward)
+{
+    if(!axes_ok) { *turn = 0; *forward = 0; return; }
+    *turn    = scale_axis(state.off_x, HWJ_TURN_MAX);
+    *forward = scale_axis(state.off_y, HWJ_FORWARD_MAX);
+}
+\end{lstlisting}
+\end{frame}
+
+%----------------------------------------------------------------------
+\begin{frame}[fragile]{Código modificado: \texttt{virtual\_joystick.h/.c}}
+\textbf{Antes:} solo había eventos de pantalla táctil y botón azul. \textbf{Ahora:} se suman 5 eventos del joystick y un chequeo por cuadro.
+\begin{lstlisting}
+/* virtual_joystick.h: eventos nuevos, DESPUES de VJ_SCREEN_CENTER */
+VJ_JOY_UP, VJ_JOY_DOWN, VJ_JOY_LEFT, VJ_JOY_RIGHT, VJ_JOY_BUTTON,
+
+/* virtual_joystick.c */
+void virtual_joystick_loop(void)
+{
+    check_ts();
+    check_pb();
+    check_hwj();                /* NUEVO */
+}
+
+static void check_hwj(void)     /* NUEVO */
+{
+    hwj_update();
+    hwj_state_t s = hwj_get_state();
+    bool menu = vj_menu_active();
+
+    set_state(VJ_JOY_UP,    (menu && s.y > 0) ? VJ_PRESSED : VJ_RELEASED);
+    set_state(VJ_JOY_DOWN,  (menu && s.y < 0) ? VJ_PRESSED : VJ_RELEASED);
+    set_state(VJ_JOY_LEFT,  (menu && s.x < 0) ? VJ_PRESSED : VJ_RELEASED);
+    set_state(VJ_JOY_RIGHT, (menu && s.x > 0) ? VJ_PRESSED : VJ_RELEASED);
+    set_state(VJ_JOY_BUTTON, s.button ? VJ_PRESSED : VJ_RELEASED);
+}
+\end{lstlisting}
+\end{frame}
+
+%----------------------------------------------------------------------
+\begin{frame}[fragile]{Código modificado: \texttt{g\_game.c}}
+\textbf{Antes:} \texttt{G\_BuildTiccmd()} solo sumaba velocidades fijas por tecla. \textbf{Ahora:} suma además el valor analógico, solo fuera del menú.
+\begin{lstlisting}
+/* G_BuildTiccmd(): bloque NUEVO (15 lineas agregadas) */
+if (!menuactive)
+{
+    hwj_get_analog(&hwj_turn, &hwj_fwd);
+    cmd->angleturn -= hwj_turn;   /* derecha = angulo decreciente */
+    forward += hwj_fwd;
+}
+\end{lstlisting}
+\end{frame}
+
+%----------------------------------------------------------------------
+\begin{frame}[fragile]{Código modificado: \texttt{doomgeneric\_stm32discovery.c}}
+\textbf{Antes:} \texttt{DG\_GetKey()} traducía solo táctil y botón azul. \textbf{Ahora:} agrega flechas para el menú y el botón del joystick.
+\begin{lstlisting}
+case VJ_JOY_UP:    *key = KEY_UPARROW;    break;   /* NUEVO */
+case VJ_JOY_DOWN:  *key = KEY_DOWNARROW;  break;
+case VJ_JOY_LEFT:  *key = KEY_LEFTARROW;  break;
+case VJ_JOY_RIGHT: *key = KEY_RIGHTARROW; break;
+case VJ_JOY_BUTTON:
+{
+    static unsigned char joy_btn_key = KEYP_PLUS;   /* siguiente arma */
+
+    if(evt.event_type == VJ_PRESSED)
+        joy_btn_key = menuactive ? KEY_ENTER : KEYP_PLUS;
+
+    *key = joy_btn_key;   /* se suelta la misma tecla que se presiono */
+    break;
+}
+\end{lstlisting}
+\end{frame}
+
+%----------------------------------------------------------------------
+\begin{frame}{Resultados experimentales (1/2)}
 \begin{columns}[T]
 \column{0.5\textwidth}
 \textbf{Metodología de medición}
@@ -174,7 +327,7 @@ SW & PC8 & pull-up / EXTI8 \\
 \end{frame}
 
 %----------------------------------------------------------------------
-\begin{frame}{Resultados experimentales (2/2) }
+\begin{frame}{Resultados experimentales (2/2)}
 \begin{columns}[T]
 \column{0.52\textwidth}
 \small
@@ -199,7 +352,7 @@ Retraso sin filtro & 0,0 ms \\
 \end{frame}
 
 %----------------------------------------------------------------------
-\begin{frame}{Demostración en video }
+\begin{frame}{Demostración en video}
 \begin{itemize}
 \item \href{https://youtu.be/mJQBWYou6Ts}{Funcionamiento completo}: controles y cambio de arma
 \item \href{https://youtu.be/rCl1BN9R6Fk}{Funcionamiento desde cero}: flasheo y LEDs
@@ -208,7 +361,7 @@ Retraso sin filtro & 0,0 ms \\
 \end{frame}
 
 %----------------------------------------------------------------------
-\begin{frame}{Conclusiones }
+\begin{frame}{Conclusiones}
 \begin{itemize}
 \item Se integró un joystick analógico usando los \textbf{únicos 3 pines con ADC libres}, sin tocar los periféricos del port.
 \item El \textbf{filtro con buffer circular} y la \textbf{zona muerta} eliminan el movimiento involuntario, a cambio de unos 2 cuadros de retraso.
@@ -219,7 +372,7 @@ Retraso sin filtro & 0,0 ms \\
 \end{frame}
 
 %----------------------------------------------------------------------
-\begin{frame}{Referencias y su uso }
+\begin{frame}{Referencias y su uso}
 \scriptsize
 \begin{enumerate}
 \item bane9, \emph{STM32DISCOVERY\_DOOM}, GitHub: port base; ahí se engancha la entrada (\texttt{virtual\_joystick}).
@@ -234,5 +387,5 @@ Retraso sin filtro & 0,0 ms \\
 \end{enumerate}
 \end{frame}
 
-\end{document}
 
+\end{document}

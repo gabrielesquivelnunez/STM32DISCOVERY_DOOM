@@ -1,18 +1,17 @@
 /*
- * hw_joystick.c
- *
- * Controlador del joystick fisico (KY-023).
- *
- * El modulo ADC de HAL no esta habilitado en este proyecto
- * (HAL_ADC_MODULE_ENABLED comentado y sin stm32f4xx_hal_adc.c en Drivers/),
- * asi que ADC1 se programa directamente por registros (CMSIS). HAL se usa
- * solo para los GPIO y para HAL_GetTick().
- *
- * Reloj: SYSCLK 168 MHz, APB2 = 84 MHz -> ADCCLK = PCLK2/4 = 21 MHz
- * (maximo 36 MHz). Muestreo de 84 ciclos por la impedancia del
- * potenciometro: (84 + 12) / 21 MHz = ~4,6 us por conversion.
- *
- * Proyecto IE-0624, Grupo 10. Licencia GPL-3.0.
+ hw_joystick.c
+ 
+  Controlador del joystick fisico (KY-023).
+ 
+  El modulo ADC de HAL no esta habilitado en este proyecto, por lo que 
+  ADC1 se programa directamente por registros (CMSIS).
+  HAL se usa para los GPIO y HAL_GetTick().
+ 
+  Reloj: SYSCLK 168 MHz, APB2 = 84 MHz -> ADCCLK = PCLK2/4 = 21 MHz.
+  Muestreo de 84 ciclos por la impedancia del
+  potenciometro: (84 + 12) / 21 MHz = ~4,6 us por conversion.
+ 
+  Proyecto IE-0624, Grupo 10. Licencia GPL-3.0.
  */
 
 #include "hw_joystick.h"
@@ -34,7 +33,7 @@
 #define HWJ_SW_PIN     GPIO_PIN_8
 
 /* Un centro fuera de este rango indica que el eje no esta conectado o que el
- * joystick se estaba moviendo al arrancar. */
+ joystick se estaba moviendo al arrancar. */
 #define HWJ_CENTER_MIN 1500U
 #define HWJ_CENTER_MAX 2600U
 #define HWJ_CENTER_NOMINAL 2048U
@@ -48,8 +47,8 @@ static hwj_filter_t filter_y;
 static hwj_state_t  state;
 static uint16_t     deadzone = HWJ_DEADZONE_DEFAULT;
 
-/* false si la calibracion fallo (eje al aire o sin alimentacion): los ejes
- * se ignoran para que el jugador no se mueva solo. El boton sigue activo. */
+/* false si la calibracion fallo (en caso de que ek eje este al aire o no haya alimentacion), los ejes
+  se ignoran para que no se mueva solo. Pero se deja el boton sigue activo. */
 static bool         axes_ok = true;
 
 /* Antirrebote */
@@ -375,7 +374,7 @@ static void debug_print(void)
 		return;
 	}
 
-	/* FPS x10 para no usar flotantes en printf */
+	/* FPS x10 para no usar floats en el printf */
 	uint32_t fps10 = (dbg_frames * 10000U) / elapsed;
 
 	printf("%sX %4u/%4u/%+5d | Y %4u/%4u/%+5d | SW %d | dir %c%c%c%c | fps %lu.%lu\r\n",
@@ -460,7 +459,7 @@ static int scale_axis(int32_t off, int32_t max)
 {
 	int32_t mag = off < 0 ? -off : off;
 
-	if(mag <= deadzone)
+	if(mag <= deadzone) /* si no se sale de la zona no se mueve	*/
 	{
 		return 0;
 	}

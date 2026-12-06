@@ -18,8 +18,8 @@ tools/compilar.sh > /dev/null
 echo "2/3 Copiando archivos..."
 mkdir -p "$TMP/$NOMBRE"
 # Archivos versionados + nuevos sin versionar (respeta .gitignore), sin build_cli/
-git ls-files -co --exclude-standard | grep -v '^build_cli/' > "$TMP/lista.txt"
-rsync -a --files-from="$TMP/lista.txt" ./ "$TMP/$NOMBRE/"
+git ls-files -z -co --exclude-standard | grep -zv '^build_cli/' > "$TMP/lista.txt"
+rsync -a --from0 --files-from="$TMP/lista.txt" ./ "$TMP/$NOMBRE/"
 mv "$TMP/$NOMBRE/README.md" "$TMP/$NOMBRE/readme.md"
 mkdir -p "$TMP/$NOMBRE/firmware_compilado"
 cp build_cli/STM32DISCOVERY_DOOM.elf build_cli/STM32DISCOVERY_DOOM.bin "$TMP/$NOMBRE/firmware_compilado/"
